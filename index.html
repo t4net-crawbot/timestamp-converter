@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timestamp Forge — Unix Timestamp Converter & Generator</title>
+<meta name="description" content="Free unix timestamp converter. Convert epoch to human date, generate timestamps, calculate differences. No tracking, no cookies, works offline.">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a0a;--surface:#141414;--surface2:#1e1e1e;--border:#2a2a2a;--text:#e0e0e0;--dim:#888;--accent:#f59e0b;--accent2:#d97706;--green:#22c55e;--red:#ef4444}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.5}
+a{color:var(--accent);text-decoration:none}
+header{text-align:center;padding:2rem 1rem 1rem;border-bottom:1px solid var(--border)}
+header h1{font-size:1.8rem;font-weight:700;color:var(--accent);margin-bottom:.25rem}
+header p{color:var(--dim);font-size:.9rem}
+main{max-width:800px;margin:0 auto;padding:1.5rem 1rem}
+.tool{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.25rem;margin-bottom:1.25rem}
+.tool h2{font-size:1.1rem;font-weight:600;margin-bottom:.75rem;display:flex;align-items:center;gap:.5rem}
+.tool h2 .badge{font-size:.65rem;background:var(--accent);color:#000;padding:1px 6px;border-radius:3px;font-weight:700}
+input,textarea,select{background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:.5rem .75rem;width:100%;font-size:.9rem;font-family:inherit;outline:none;transition:border-color .15s}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:60px;font-family:'SF Mono',Monaco,'Cascadia Code',monospace;font-size:.8rem}
+.btn{display:inline-flex;align-items:center;gap:.4rem;background:var(--accent);color:#000;border:none;border-radius:6px;padding:.45rem .9rem;font-size:.85rem;font-weight:600;cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--accent2)}
+.btn-sm{padding:.35rem .7rem;font-size:.8rem}
+.btn-ghost{background:transparent;color:var(--dim);border:1px solid var(--border)}
+.btn-ghost:hover{color:var(--text);border-color:var(--dim)}
+.row{display:flex;gap:.75rem;align-items:center}
+.row>*{flex:1}
+.output{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.6rem .75rem;min-height:2.2rem;font-family:'SF Mono',Monaco,'Cascadia Code',monospace;font-size:.85rem;word-break:break-all;white-space:pre-wrap}
+.label{font-size:.8rem;color:var(--dim);margin-bottom:.3rem}
+.gap{gap:.5rem}
+.mt{margin-top:.5rem}
+.flex-wrap{display:flex;flex-wrap:wrap;gap:.5rem}
+.chip{background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:.3rem .6rem;font-size:.8rem;cursor:pointer;transition:border-color .15s}
+.chip:hover{border-color:var(--accent)}
+.chip.active{border-color:var(--accent);color:var(--accent)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+@media(max-width:600px){.grid-2{grid-template-columns:1fr}.row{flex-direction:column}}
+.live{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem}
+.live .dot{width:8px;height:8px;background:var(--green);border-radius:50%;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+footer{text-align:center;padding:2rem 1rem;color:var(--dim);font-size:.75rem;border-top:1px solid var(--border);margin-top:1rem}
+footer a{color:var(--dim)}
+footer a:hover{color:var(--accent)}
+.copy-toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);background:var(--green);color:#000;padding:.4rem 1rem;border-radius:6px;font-size:.85rem;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99}
+.copy-toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+<h1>⏱ Timestamp Forge</h1>
+<p>Unix timestamp converter & generator. No tracking. No cookies. Works offline.</p>
+</header>
+<main>
+
+<!-- Live Clock -->
+<div class="tool">
+<h2>Live Timestamp <span class="badge">LIVE</span></h2>
+<div class="live"><div class="dot"></div><span id="liveClock" class="output" style="flex:1"></span></div>
+<div class="grid-2">
+<div>
+<div class="label">Unix (seconds)</div>
+<div class="output" id="liveSeconds" onclick="copyText(this)" style="cursor:pointer" title="Click to copy"></div>
+</div>
+<div>
+<div class="label">Unix (milliseconds)</div>
+<div class="output" id="liveMillis" onclick="copyText(this)" style="cursor:pointer" title="Click to copy"></div>
+</div>
+<div>
+<div class="label">ISO 8601</div>
+<div class="output" id="liveISO" onclick="copyText(this)" style="cursor:pointer" title="Click to copy"></div>
+</div>
+<div>
+<div class="label">UTC</div>
+<div class="output" id="liveUTC" onclick="copyText(this)" style="cursor:pointer" title="Click to copy"></div>
+</div>
+</div>
+</div>
+
+<!-- Epoch to Human -->
+<div class="tool">
+<h2>Epoch → Human Date</h2>
+<div class="label">Enter unix timestamp (seconds or milliseconds)</div>
+<div class="row">
+<input type="text" id="epochInput" placeholder="1713312000 or 1713312000000">
+<button class="btn" onclick="epochToHuman()">Convert</button>
+</div>
+<div id="epochResult" class="mt" style="display:none">
+<div class="grid-2">
+<div><div class="label">ISO 8601</div><div class="output" id="epochISO" onclick="copyText(this)" style="cursor:pointer"></div></div>
+<div><div class="label">UTC</div><div class="output" id="epochUTC" onclick="copyText(this)" style="cursor:pointer"></div></div>
+<div><div class="label">Local</div><div class="output" id="epochLocal" onclick="copyText(this)" style="cursor:pointer"></div></div>
+<div><div class="label">Relative</div><div class="output" id="epochRelative" onclick="copyText(this)" style="cursor:pointer"></div></div>
+<div><div class="label">Day of Week</div><div class="output" id="epochDOW" onclick="copyText(this)" style="cursor:pointer"></div></div>
+<div><div class="label">Week Number</div><div class="output" id="epochWeek" onclick="copyText(this)" style="cursor:pointer"></div></div>
+</div>
+</div>
+</div>
+
+<!-- Human to Epoch -->
+<div class="tool">
+<h2>Human Date → Epoch</h2>
+<div class="grid-2">
+<div>
+<div class="label">Date</div>
+<input type="date" id="humanDate">
+</div>
+<div>
+<div class="label">Time</div>
+<input type="time" id="humanTime" step="1">
+</div>
+</div>
+<div class="flex-wrap mt">
+<div class="label" style="width:100%">Timezone</div>
+<select id="humanTZ">
+<option value="local">Local Browser Time</option>
+<option value="UTC">UTC</option>
+</select>
+</div>
+<div class="flex-wrap mt" style="gap:.4rem">
+<button class="btn btn-sm" onclick="humanToEpoch()">Convert</button>
+<button class="btn btn-sm btn-ghost" onclick="setNow()">Now</button>
+<button class="btn btn-sm btn-ghost" onclick="setStartOfDay()">Start of Today</button>
+</div>
+<div id="humanResult" class="mt" style="display:none">
+<div class="grid-2">
+<div><div class="label">Unix (seconds)</div><div class="output" id="humanSec" onclick="copyText(this)" style="cursor:pointer"></div></div>
+<div><div class="label">Unix (milliseconds)</div><div class="output" id="humanMs" onclick="copyText(this)" style="cursor:pointer"></div></div>
+</div>
+</div>
+</div>
+
+<!-- Difference Calculator -->
+<div class="tool">
+<h2>Date Difference</h2>
+<div class="grid-2">
+<div>
+<div class="label">From</div>
+<input type="datetime-local" id="diffFrom" step="1">
+</div>
+<div>
+<div class="label">To</div>
+<input type="datetime-local" id="diffTo" step="1">
+</div>
+</div>
+<div class="flex-wrap mt" style="gap:.4rem">
+<button class="btn btn-sm" onclick="calcDiff()">Calculate</button>
+<button class="btn btn-sm btn-ghost" onclick="setDiffNow()">Now</button>
+</div>
+<div id="diffResult" class="mt" style="display:none">
+<div class="grid-2">
+<div><div class="label">Difference</div><div class="output" id="diffOutput"></div></div>
+<div><div class="label">In Seconds</div><div class="output" id="diffSeconds" onclick="copyText(this)" style="cursor:pointer"></div></div>
+</div>
+</div>
+</div>
+
+<!-- Batch Converter -->
+<div class="tool">
+<h2>Batch Convert</h2>
+<div class="label">Paste multiple timestamps (one per line, seconds or milliseconds)</div>
+<textarea id="batchInput" placeholder="1713312000&#10;1713312000000&#10;1700000000"></textarea>
+<div class="flex-wrap mt" style="gap:.4rem">
+<button class="btn btn-sm" onclick="batchConvert()">Convert All</button>
+<button class="btn btn-sm btn-ghost" onclick="document.getElementById('batchInput').value='';document.getElementById('batchResult').style.display='none'">Clear</button>
+</div>
+<div id="batchResult" class="mt" style="display:none">
+<div class="label">Results</div>
+<div class="output" id="batchOutput" onclick="copyText(this)" style="cursor:pointer;max-height:300px;overflow:auto"></div>
+</div>
+</div>
+
+<!-- Quick Reference -->
+<div class="tool">
+<h2>Quick Reference</h2>
+<div class="grid-2" id="quickRef"></div>
+</div>
+
+</main>
+<div class="copy-toast" id="toast">Copied!</div>
+<footer>
+<b>Timestamp Forge</b> — Free, open-source, no tracking.
+<a href="https://github.com/t4net-crawbot/timestamp-converter">Source on GitHub</a>
+</footer>
+
+<script>
+function pad(n){return String(n).padStart(2,'0')}
+function isMS(ts){return Math.abs(ts)>9999999999}
+
+function fmtISO(d){return d.toISOString()}
+function fmtUTC(d){return d.toUTCString()}
+function fmtLocal(d){return d.toLocaleString()}
+function fmtRelative(d){
+  const diff=Date.now()-d.getTime();
+  const abs=Math.abs(diff);
+  const s=Math.floor(abs/1000),m=Math.floor(s/60),h=Math.floor(m/60),dy=Math.floor(h/24),w=Math.floor(dy/7),mo=Math.floor(dy/30),y=Math.floor(dy/365);
+  let str='';
+  if(y>0)str=y+(y>1?' years':' year');
+  else if(mo>0)str=mo+(mo>1?' months':' month');
+  else if(w>0)str=w+(w>1?' weeks':' week');
+  else if(dy>0)str=dy+(dy>1?' days':' day');
+  else if(h>0)str=h+(h>1?' hours':' hour');
+  else if(m>0)str=m+(m>1?' minutes':' minute');
+  else str=s+(s>1?' seconds':' second');
+  return diff>0?str+' ago':'in '+str;
+}
+
+function getWeekNumber(d){
+  const onejan=new Date(d.getUTCFullYear(),0,1);
+  return Math.ceil(((d-onejan)/86400000+onejan.getUTCDay()+1)/7);
+}
+
+// Live clock
+function tick(){
+  const now=new Date();
+  document.getElementById('liveClock').textContent=fmtLocal(now);
+  document.getElementById('liveSeconds').textContent=Math.floor(now.getTime()/1000);
+  document.getElementById('liveMillis').textContent=now.getTime();
+  document.getElementById('liveISO').textContent=fmtISO(now);
+  document.getElementById('liveUTC').textContent=fmtUTC(now);
+}
+tick();setInterval(tick,1000);
+
+// Epoch to human
+function epochToHuman(){
+  const v=document.getElementById('epochInput').value.trim();
+  if(!v)return;
+  let ts=Number(v);if(isNaN(ts)){alert('Invalid timestamp');return}
+  if(isMS(ts))ts=Math.floor(ts/1000);
+  const d=new Date(ts*1000);
+  document.getElementById('epochISO').textContent=fmtISO(d);
+  document.getElementById('epochUTC').textContent=fmtUTC(d);
+  document.getElementById('epochLocal').textContent=fmtLocal(d);
+  document.getElementById('epochRelative').textContent=fmtRelative(d);
+  document.getElementById('epochDOW').textContent=d.toLocaleDateString('en',{weekday:'long'});
+  document.getElementById('epochWeek').textContent='Week '+getWeekNumber(d);
+  document.getElementById('epochResult').style.display='block';
+}
+
+// Human to epoch
+function setNow(){
+  const n=new Date();
+  document.getElementById('humanDate').value=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());
+  document.getElementById('humanTime').value=pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());
+}
+function setStartOfDay(){
+  const n=new Date();
+  document.getElementById('humanDate').value=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());
+  document.getElementById('humanTime').value='00:00:00';
+}
+function humanToEpoch(){
+  const d=document.getElementById('humanDate').value,t=document.getElementById('humanTime').value||'00:00:00';
+  if(!d){alert('Enter a date');return}
+  const tz=document.getElementById('humanTZ').value;
+  let ms;
+  if(tz==='UTC'){
+    ms=Date.parse(d+'T'+t+'Z');
+  }else{
+    ms=Date.parse(d+'T'+t);
+  }
+  if(isNaN(ms)){alert('Invalid date/time');return}
+  document.getElementById('humanSec').textContent=Math.floor(ms/1000);
+  document.getElementById('humanMs').textContent=ms;
+  document.getElementById('humanResult').style.display='block';
+}
+
+// Diff
+function setDiffNow(){
+  const n=new Date(),s=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate())+'T'+pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());
+  if(!document.getElementById('diffFrom').value)document.getElementById('diffFrom').value=s;
+  else document.getElementById('diffTo').value=s;
+}
+function calcDiff(){
+  const a=new Date(document.getElementById('diffFrom').value),b=new Date(document.getElementById('diffTo').value);
+  if(isNaN(a)||isNaN(b)){alert('Enter both dates');return}
+  const diff=Math.abs(b-a);
+  const days=Math.floor(diff/86400000),hrs=Math.floor((diff%86400000)/3600000),mins=Math.floor((diff%3600000)/60000),secs=Math.floor((diff%60000)/1000);
+  let parts=[];
+  if(days)parts.push(days+(days>1?' days':' day'));
+  if(hrs)parts.push(hrs+(hrs>1?' hours':' hour'));
+  if(mins)parts.push(mins+(mins>1?' minutes':' minute'));
+  if(secs||!parts.length)parts.push(secs+(secs>1?' seconds':' second'));
+  document.getElementById('diffOutput').textContent=parts.join(', ');
+  document.getElementById('diffSeconds').textContent=Math.floor(diff/1000)+' seconds ('+diff+' ms)';
+  document.getElementById('diffResult').style.display='block';
+}
+
+// Batch
+function batchConvert(){
+  const lines=document.getElementById('batchInput').value.trim().split('\n').filter(l=>l.trim());
+  if(!lines.length)return;
+  const out=lines.map(l=>{
+    let ts=Number(l.trim());if(isNaN(ts))return l.trim()+' → INVALID';
+    if(isMS(ts))ts=Math.floor(ts/1000);
+    const d=new Date(ts*1000);
+    return l.trim()+' → '+fmtISO(d)+' ('+fmtRelative(d)+')';
+  });
+  document.getElementById('batchOutput').textContent=out.join('\n');
+  document.getElementById('batchResult').style.display='block';
+}
+
+// Quick reference
+const refs=[
+  ['Unix Epoch','0 → Jan 1, 1970'],
+  ['1 billion','1000000000 → Sep 9, 2001'],
+  ['2 billion','2000000000 → May 18, 2033'],
+  ['1 hour','3600 seconds'],
+  ['1 day','86400 seconds'],
+  ['1 week','604800 seconds'],
+  ['1 year (approx)','31536000 seconds'],
+];
+const qr=document.getElementById('quickRef');
+refs.forEach(([k,v])=>{
+  const d=document.createElement('div');
+  d.innerHTML='<div class="label">'+k+'</div><div class="output" style="font-size:.78rem">'+v+'</div>';
+  qr.appendChild(d);
+});
+
+// Copy
+function copyText(el){
+  const t=el.textContent;if(!t)return;
+  navigator.clipboard.writeText(t).then(()=>{
+    const toast=document.getElementById('toast');toast.classList.add('show');
+    setTimeout(()=>toast.classList.remove('show'),1200);
+  });
+}
+
+// Enter key
+document.getElementById('epochInput').addEventListener('keydown',e=>{if(e.key==='Enter')epochToHuman()});
+</script>
+</body>
+</html>
